@@ -21,50 +21,71 @@ import enicarthage.plateformestage.demo.security.JwtAuthenticationFilter;
 
 import java.util.Arrays;
 
+// Indique que cette classe est une configuration Spring
 @Configuration
+// Active la sécurité Web de Spring Security
 @EnableWebSecurity
+// Lombok : crée automatiquement un constructeur avec les champs "final"
 @RequiredArgsConstructor
 public class SecurityConfig {
 
+    // Filtres personnalisés pour l'authentification JWT
     private final JwtAuthenticationFilter jwtAuthenticationFilter;
     private final CustomUserDetailsService customUserDetailsService;
 
+    // Définition de la chaîne de filtres de sécurité
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
         http
-            .cors(cors -> cors.configurationSource(corsConfigurationSource())) // Activer CORS
+            // Active CORS avec une configuration personnalisée
+            .cors(cors -> cors.configurationSource(corsConfigurationSource()))
+            // Désactive CSRF (utile pour les API REST)
             .csrf(csrf -> csrf.disable())
+            // Configure la session comme stateless (pas de session stockée côté serveur)
             .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+            // Définition des règles d'autorisation
             .authorizeHttpRequests(auth -> auth
+                // Autoriser l'accès sans authentification à ces endpoints
                 .requestMatchers("/api/auth/**").permitAll()
                 .requestMatchers("/api/etudiants/**").permitAll()
                 .requestMatchers("/api/rapports/**").permitAll()
                 .requestMatchers("/api/notifications/**").permitAll()
                 .requestMatchers("/api/student/login").permitAll()
+                // Toute autre requête nécessite une authentification
                 .anyRequest().authenticated()
             )
+            // Ajout du filtre JWT avant le filtre d'authentification par défaut de Spring
             .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class);
 
         return http.build();
     }
 
+    // Configuration CORS : permet l'accès au backend depuis le frontend (localhost:3000)
     @Bean
     public CorsConfigurationSource corsConfigurationSource() {
         CorsConfiguration configuration = new CorsConfiguration();
+        // Autorise les requêtes depuis cette origine
         configuration.setAllowedOrigins(Arrays.asList("http://localhost:3000"));
+        // Méthodes HTTP autorisées
         configuration.setAllowedMethods(Arrays.asList("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
+        // En-têtes HTTP autorisés
         configuration.setAllowedHeaders(Arrays.asList("Authorization", "Content-Type"));
-        configuration.setAllowCredentials(true); // Autoriser les cookies (pour le JWT dans le cookie)
+        // Autorise les cookies ou les headers avec credentials
+        configuration.setAllowCredentials(true);
+
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
+        // Applique cette configuration à toutes les URL
         source.registerCorsConfiguration("/**", configuration);
         return source;
     }
 
+    // Déclare un bean pour l'encodage des mots de passe avec BCrypt
     @Bean
     public PasswordEncoder passwordEncoder() {
         return new BCryptPasswordEncoder();
     }
 
+    // Fournit un bean AuthenticationManager à partir de la configuration d’authentification
     @Bean
     public AuthenticationManager authenticationManager(AuthenticationConfiguration authenticationConfiguration) throws Exception {
         return authenticationConfiguration.getAuthenticationManager();

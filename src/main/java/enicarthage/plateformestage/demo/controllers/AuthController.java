@@ -21,8 +21,8 @@ import org.springframework.web.bind.annotation.*;
 @Log4j2
 @RestController
 @RequestMapping("/api/auth")
-@CrossOrigin(origins = "http://localhost:3000")
-@RequiredArgsConstructor
+@CrossOrigin(origins = "http://localhost:3000") // Autorise les requêtes CORS depuis le front-end
+@RequiredArgsConstructor // Injecte automatiquement les dépendances via le constructeur
 public class AuthController {
 
     private final AuthenticationManager authenticationManager;
@@ -31,26 +31,33 @@ public class AuthController {
     private final PasswordEncoder passwordEncoder;
     private final JwtUtil jwtUtil;
 
+    // Endpoint pour la connexion
     @PostMapping("/login")
     public ResponseEntity<?> login(@RequestBody LoginRequest loginRequest, HttpServletResponse response) {
         log.info("Tentative de connexion pour l'email: {}", loginRequest.getEmail());
         try {
+            // Authentifie l'utilisateur avec ses identifiants
             Authentication authentication = authenticationManager.authenticate(
                     new UsernamePasswordAuthenticationToken(loginRequest.getEmail(), loginRequest.getPassword())
             );
+            // Enregistre l'authentification dans le contexte de sécurité
             SecurityContextHolder.getContext().setAuthentication(authentication);
+
+            // Génère un token JWT
             String jwt = jwtUtil.generateToken(loginRequest.getEmail());
 
-            // Créer un cookie HttpOnly pour stocker le token
+            // Crée un cookie HttpOnly contenant le token
             Cookie cookie = new Cookie("token", jwt);
-            cookie.setHttpOnly(true);
-            cookie.setSecure(true);
-            cookie.setPath("/");
-            cookie.setMaxAge(60 * 60 * 24);
+            cookie.setHttpOnly(true); // Empêche l'accès au cookie via JavaScript (sécurité)
+            cookie.setSecure(true);   // Le cookie ne sera envoyé que via HTTPS
+            cookie.setPath("/");      // Disponible pour toute l'application
+            cookie.setMaxAge(60 * 60 * 24); // Expire après 24 heures
 
+            // Ajoute le cookie à la réponse
             response.addCookie(cookie);
 
             log.info("Connexion réussie pour l'email: {}", loginRequest.getEmail());
+            // Retourne le token au client
             return ResponseEntity.ok(new JwtResponse(jwt));
         } catch (Exception e) {
             log.error("Échec de la connexion pour l'email: {}, erreur: {}", loginRequest.getEmail(), e.getMessage());
@@ -58,25 +65,32 @@ public class AuthController {
         }
     }
 
+    // Endpoint pour l'inscription d'un utilisateur
     @PostMapping("/register")
     public ResponseEntity<?> register(@RequestBody RegisterRequest registerRequest) {
         log.info("Tentative d'inscription pour l'email: {}", registerRequest.getEmail());
+
+        // Vérifie si un utilisateur avec le même email existe déjà
         if (userRepository.findByEmail(registerRequest.getEmail()).isPresent()) {
             log.warn("Échec de l'inscription: email {} déjà utilisé", registerRequest.getEmail());
             return ResponseEntity.badRequest().body("Email déjà utilisé");
         }
 
         try {
+            // Recherche l'étudiant correspondant à l'email fourni
             Etudiant etudiant = etudiantRepository.findByEmail(registerRequest.getEmail())
                     .orElseThrow(() -> new RuntimeException("Étudiant non trouvé avec cet email"));
 
+            // Crée un nouvel utilisateur et encode son mot de passe
             User user = User.builder()
                     .email(registerRequest.getEmail())
                     .password(passwordEncoder.encode(registerRequest.getPassword()))
                     .etudiant(etudiant)
                     .build();
 
+            // Sauvegarde l'utilisateur en base de données
             userRepository.save(user);
+
             log.info("Utilisateur créé avec succès pour l'email: {}", registerRequest.getEmail());
             return ResponseEntity.ok("Utilisateur créé avec succès");
         } catch (RuntimeException e) {
@@ -85,18 +99,21 @@ public class AuthController {
         }
     }
 
+    // Classe interne pour représenter la requête de connexion
     @Data
     static class LoginRequest {
         private String email;
         private String password;
     }
 
+    // Classe interne pour représenter la requête d'inscription
     @Data
     static class RegisterRequest {
         private String email;
         private String password;
     }
 
+    // Classe interne pour encapsuler la réponse contenant le token JWT
     @Data
     static class JwtResponse {
         private String token;

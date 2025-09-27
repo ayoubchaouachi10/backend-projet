@@ -45,9 +45,6 @@ public class NotificationService {
         return notificationRepo.save(notification);
     }
 
-    // Utilitaires
-    public List<Etudiant> trouverEtudiantsAvecStageBientotTermine(LocalDate debut, LocalDate fin) {
-        return etudiantRepo.findByDateFinStageBetween(debut, fin);
-    }
+  
     
 }
