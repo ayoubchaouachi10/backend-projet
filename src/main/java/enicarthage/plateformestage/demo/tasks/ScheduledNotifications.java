@@ -1,4 +1,4 @@
-package enicarthage.plateformestage.demo.tasks;
+/*package enicarthage.plateformestage.demo.tasks;
 
 import enicarthage.plateformestage.demo.entities.NotificationType;
 import enicarthage.plateformestage.demo.services.*;
@@ -16,7 +16,7 @@ public class ScheduledNotifications {
     @Scheduled(cron = "0 0 9 * * ?") // Tous les jours à 9h
     public void envoyerRappelsStages() {
         LocalDate aujourdhui = LocalDate.now();
-        notificationService.trouverEtudiantsAvecStageBientotTermine(
+           notificationService.trouverEtudiantsAvecStageBientotTermine(
             aujourdhui,
             aujourdhui.plusDays(3) // 3 jours à l'avance
         ).forEach(etudiant -> {
@@ -29,3 +29,4 @@ public class ScheduledNotifications {
         });
     }
 }
+*/

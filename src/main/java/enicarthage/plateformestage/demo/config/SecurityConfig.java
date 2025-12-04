@@ -52,7 +52,8 @@ public class SecurityConfig {
                 .requestMatchers("/api/notifications/**").permitAll()
                 .requestMatchers("/api/student/login").permitAll()
                 // Toute autre requête nécessite une authentification
-                .anyRequest().authenticated()
+                .anyRequest().permitAll()
+
             )
             // Ajout du filtre JWT avant le filtre d'authentification par défaut de Spring
             .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class);
@@ -64,20 +65,24 @@ public class SecurityConfig {
     @Bean
     public CorsConfigurationSource corsConfigurationSource() {
         CorsConfiguration configuration = new CorsConfiguration();
-        // Autorise les requêtes depuis cette origine
-        configuration.setAllowedOrigins(Arrays.asList("http://localhost:3000"));
-        // Méthodes HTTP autorisées
+
+        // Autoriser les origines du front (React + Angular si tu veux garder les deux)
+        configuration.setAllowedOrigins(Arrays.asList(
+                "http://localhost:3000",   // ancien React
+                "http://localhost:3001",   // ancien React
+                "http://localhost:4200",   // Angular dev port classique
+                "http://localhost:52111"   // le port actuel affiché par ng serve
+        ));
+
         configuration.setAllowedMethods(Arrays.asList("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
-        // En-têtes HTTP autorisés
         configuration.setAllowedHeaders(Arrays.asList("Authorization", "Content-Type"));
-        // Autorise les cookies ou les headers avec credentials
         configuration.setAllowCredentials(true);
 
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
-        // Applique cette configuration à toutes les URL
         source.registerCorsConfiguration("/**", configuration);
         return source;
     }
+
 
     // Déclare un bean pour l'encodage des mots de passe avec BCrypt
     @Bean
